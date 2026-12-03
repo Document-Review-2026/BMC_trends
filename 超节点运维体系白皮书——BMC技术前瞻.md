@@ -6,7 +6,7 @@
 
 #### 1.1.1 芯片与节点形态多样化。
 
-芯片与节点形态将随工作负载进一步分化。芯片层面，GPU、NPU 和面向语言模型的专用处理器（LPU）在通用并行计算与专用数据流之间作出了不同取舍。晶圆级芯片则沿着另一条路径，把更多计算与通信留在同一片硅上。分化也在延伸到计算之外。高速交换、光互联和缓存访问逐渐由专用芯片承担。华为在 2026 年公布的灵衢芯片组合已覆盖计算、互联、存储与管理，同一套超节点内已出现多类职责不同的处理器和控制单元。[华为全联接大会 2026 主题演讲](https://www.huawei.com/cn/news/2026/9/hc-wang-keynote)
+芯片与节点形态将随工作负载进一步分化。芯片层面，GPU、NPU 和面向语言模型的专用处理器（LPU）在通用并行计算与专用数据流之间作出了不同取舍。晶圆级芯片则沿着另一条路径，把更多计算与通信留在同一片硅上。分化也在延伸到计算之外。高速交换、光互联和缓存访问逐渐由专用芯片承担。
 
 节点如何组织，取决于负载的瓶颈落在哪里。以大模型推理为例，预填充阶段集中处理输入，需要较高的并行计算吞吐。逐词解码反复读取模型权重和上下文缓存，对访存带宽与时延更敏感。百度百舸已在天池超节点上采用预填充与解码分离，华为 CloudMatrix384 的推理架构则支持预填充、解码和缓存分别扩展。随着上下文增长、并发规模变化，这三类资源的需求比例还会变化。预计通用计算节点、高密度加速节点以及独立扩容的内存与缓存节点将长期并存，并按业务组合成不同的资源池。管理软件也需要分别识别芯片的控制边界、节点的扩容粒度和资源池的成员关系。[百度天池超节点推理实践](https://cloud.baidu.com/news/news_3fbe0fd2-02d7-4a8d-ab71-c101039c3d11) · [CloudMatrix384 系统论文](https://arxiv.org/abs/2506.12708)
 
@@ -158,26 +158,25 @@ BMC 南向管理标准化将从约定设备通信协议，进一步延伸到统�
 
 ## 参考目录
 
-1. [华为全联接大会 2026 主题演讲](https://www.huawei.com/cn/news/2026/9/hc-wang-keynote)
-2. [百度天池超节点推理实践](https://cloud.baidu.com/news/news_3fbe0fd2-02d7-4a8d-ab71-c101039c3d11)
-3. [Serving Large Language Models on Huawei CloudMatrix384](https://arxiv.org/abs/2506.12708)
-4. [Atlas 950 超节点真机展示](https://www.huawei.com/cn/news/2026/7/atlas-950-superpod)
-5. [华为 Atlas 960E 发布说明](https://www.huawei.com/en/news/2026/9/hc-ascend960-supernode)
-6. [华为全联接大会现场报道](https://jdc.huawei.com/jdc/refactor/viewthread?tid=1186682)
-7. [OCTC《吉瓦（GW）级开放智算中心框架技术报告》（OCTC AB03—2026）](https://www.octc.net/uploadfile/2026/0710/20260710041316257.pdf)
-8. [苏州市发展和改革委员会：汾湖智算中心项目进展](https://fg.suzhou.gov.cn/szfgw/csjyth/202512/a0cdf4558cad453ab8b93e5d8589bac7.shtml)
-9. [DeepSeek V3/R1 在线推理系统统计](https://github.com/deepseek-ai/open-infra-index/blob/main/202502OpenSourceWeek/day_6_one_more_thing_deepseekV3R1_inference_system_overview.md)
-10. [HotSpot 芯片动态热模型研究](https://www.sciencedirect.com/science/article/pii/S0026269203002064)
-11. [Heterogeneity at Hyperscale: Characterization and Scheduling of Large Production AI Clusters at Alibaba（OSDI 2026）](https://www.usenix.org/conference/osdi26/presentation/li-suyi)
-12. [百度百舸故障自愈](https://cloud.baidu.com/doc/AIHC/s/Nm2r2bc6a)
-13. [百度百舸智能助手](https://cloud.baidu.com/doc/AIHC/s/Um36pz9l2)
-14. [Holmes: Localizing Irregularities in LLM Training with Mega-scale GPU Clusters（NSDI 2025）](https://www.usenix.org/system/files/nsdi25-yao.pdf)
-15. [2026 开放计算技术大会磐久服务器 BMC 实践报道](https://www.pingwest.com/a/315497)
-16. [Qwen3 模型评测](https://qwenlm.github.io/blog/qwen3/)
-17. [Android 应用沙箱](https://source.android.com/docs/security/app-sandbox)
-18. [Android Mainline](https://source.android.com/docs/core/ota/modular-system)
-19. [固件联盟《服务器管理南向接口技术要求》征求意见公告](https://www.firmware.org.cn/detail-dynamic.html?id=113&sort=1)
-20. [openUBMC 南向部件适配案例](https://www.openubmc.cn/zh/usercase/building-sourthbound-hardware-compatible-ecosystem)
-21. [2026 OCP Global Summit｜DC-SCM 3.0 Specification Update](https://drive.google.com/file/d/1tewOPjQqxkyc5DXSJCYAF0g5JsOuk_r8/view)
-22. [OCP｜OBMF-ICP over USB 规范](https://www.opencompute.org/documents/obmf-icp-over-usb-1-0-pdf)
-23. [2026 OCP Global Summit｜Innovation Village 技术演示](https://www.opencompute.org/events/ocp-summit/2026-ocp-global-summit/innovation-village/)
+1. [百度天池超节点推理实践](https://cloud.baidu.com/news/news_3fbe0fd2-02d7-4a8d-ab71-c101039c3d11)
+2. [Serving Large Language Models on Huawei CloudMatrix384](https://arxiv.org/abs/2506.12708)
+3. [Atlas 950 超节点真机展示](https://www.huawei.com/cn/news/2026/7/atlas-950-superpod)
+4. [华为 Atlas 960E 发布说明](https://www.huawei.com/en/news/2026/9/hc-ascend960-supernode)
+5. [华为全联接大会现场报道](https://jdc.huawei.com/jdc/refactor/viewthread?tid=1186682)
+6. [OCTC《吉瓦（GW）级开放智算中心框架技术报告》（OCTC AB03—2026）](https://www.octc.net/uploadfile/2026/0710/20260710041316257.pdf)
+7. [苏州市发展和改革委员会：汾湖智算中心项目进展](https://fg.suzhou.gov.cn/szfgw/csjyth/202512/a0cdf4558cad453ab8b93e5d8589bac7.shtml)
+8. [DeepSeek V3/R1 在线推理系统统计](https://github.com/deepseek-ai/open-infra-index/blob/main/202502OpenSourceWeek/day_6_one_more_thing_deepseekV3R1_inference_system_overview.md)
+9. [HotSpot 芯片动态热模型研究](https://www.sciencedirect.com/science/article/pii/S0026269203002064)
+10. [Heterogeneity at Hyperscale: Characterization and Scheduling of Large Production AI Clusters at Alibaba（OSDI 2026）](https://www.usenix.org/conference/osdi26/presentation/li-suyi)
+11. [百度百舸故障自愈](https://cloud.baidu.com/doc/AIHC/s/Nm2r2bc6a)
+12. [百度百舸智能助手](https://cloud.baidu.com/doc/AIHC/s/Um36pz9l2)
+13. [Holmes: Localizing Irregularities in LLM Training with Mega-scale GPU Clusters（NSDI 2025）](https://www.usenix.org/system/files/nsdi25-yao.pdf)
+14. [2026 开放计算技术大会磐久服务器 BMC 实践报道](https://www.pingwest.com/a/315497)
+15. [Qwen3 模型评测](https://qwenlm.github.io/blog/qwen3/)
+16. [Android 应用沙箱](https://source.android.com/docs/security/app-sandbox)
+17. [Android Mainline](https://source.android.com/docs/core/ota/modular-system)
+18. [固件联盟《服务器管理南向接口技术要求》征求意见公告](https://www.firmware.org.cn/detail-dynamic.html?id=113&sort=1)
+19. [openUBMC 南向部件适配案例](https://www.openubmc.cn/zh/usercase/building-sourthbound-hardware-compatible-ecosystem)
+20. [2026 OCP Global Summit｜DC-SCM 3.0 Specification Update](https://drive.google.com/file/d/1tewOPjQqxkyc5DXSJCYAF0g5JsOuk_r8/view)
+21. [OCP｜OBMF-ICP over USB 规范](https://www.opencompute.org/documents/obmf-icp-over-usb-1-0-pdf)
+22. [2026 OCP Global Summit｜Innovation Village 技术演示](https://www.opencompute.org/events/ocp-summit/2026-ocp-global-summit/innovation-village/)
