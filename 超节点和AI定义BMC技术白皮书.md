@@ -6,7 +6,7 @@
 
 #### 1.1.1 芯片与节点形态多样化。
 
-芯片与节点形态将随工作负载进一步分化。芯片层面，GPU、NPU 和面向语言模型的专用处理器（LPU）在通用并行计算与专用数据流之间作出了不同取舍。晶圆级芯片则沿着另一条路径，把更多计算与通信留在同一片硅上。分化也在延伸到计算之外。高速交换、光互联和缓存访问逐渐由专用芯片承担。
+芯片与节点形态将随工作负载进一步分化。芯片层面，GPU、NPU 和面向语言模型的专用处理器（LPU）在通用并行计算与专用数据流之间作出了不同取舍。晶圆级芯片则沿着另一条路径，把更多计算与通信留在同一片硅上。高速交换、光互联和缓存访问也逐渐由专用芯片承担。腾讯公开的三项自研芯片分别面向 AI 计算（紫霄）、视频处理（沧海）和高性能网络（玄灵）。这类分工直接影响 BMC 对设备状态的判断。推理芯片即使在线，也可能因功率或温度限制而降频。对网络芯片，还需判断端口是否降速、错误是否持续累积。[腾讯自研芯片研发进展](https://static.www.tencent.com/attachments/ssv/2021/TencentSSVReport2021.pdf#page=39)
 
 节点如何组织，取决于负载的瓶颈落在哪里。以大模型推理为例，预填充阶段集中处理输入，需要较高的并行计算吞吐。逐词解码反复读取模型权重和上下文缓存，对访存带宽与时延更敏感。百度百舸已在天池超节点上采用预填充与解码分离。上下文长度和并发请求数的变化，也会改变推理服务对算力、访存带宽和缓存容量的需求。预计通用计算节点、高密度加速节点以及独立扩容的内存与缓存节点将长期并存，并按业务组合成不同的资源池。管理软件也需要分别识别芯片的控制边界、节点的扩容粒度和资源池的成员关系。[百度天池超节点推理实践](https://cloud.baidu.com/news/news_3fbe0fd2-02d7-4a8d-ab71-c101039c3d11)
 
@@ -94,6 +94,8 @@ Redfish 的资源模型为跨厂商管理提供了基础，但模型直接使用
 
 供电、冷却与 IT 资源各自掌握一部分关键状态。设施侧知道可供功率、冷却能力和冗余条件，计算侧知道当前负载、性能目标与可调节空间。同一负载变化在电力、热传导和冷却输运环节呈现不同的响应时间，一个域内的剩余容量也不能直接视为另一个域的可用预算。超节点越依赖共享供给，各节点仅按本地裕量独立决策，就越容易重复分配同一份余量。
 
+腾讯在数据中心制冷系统中联合分析 IT 运行数据、机房末端环境和室外天气。在低负载机房，运维团队调整送风温度和冷冻水温度，并降低冷却水泵转速，以减少制冷能耗。对高密度超节点而言，同样的机房负载可能对应不同的局部热分布。设施侧调整供冷参数时，还需要从 BMC 获取受影响节点的实际功耗和温度裕量，判断哪些节点仍有升载空间。[腾讯 2023 年环境、社会及管治报告：数据中心能效优化](https://static.www.tencent.com/uploads/2024/05/29/64c2c411b5694a79bbd8ef4db73d6e57.pdf#page=21)
+
 协同需要明确状态交换、预算分配和本地保护的责任。资源域发布预算时，应表达覆盖范围、有效期及冗余前提，BMC 执行预算后应反馈实际功耗、受限原因和执行偏差。通信中断时，设施控制器与设备侧各自维持本地保护，节点按平台验证过的保守限额运行。通信恢复后还需核对预算时效并协调负载回升，避免多个节点同时释放限制，再次触及供给边界。
 
 ## Chap.3 未来BMC技术展望
@@ -140,7 +142,9 @@ Redfish 的资源模型为跨厂商管理提供了基础，但模型直接使用
 
 随着高速总线把多个物理节点组织成一个紧耦合计算系统，总线管理将逐步成为计算设备运维的基本能力。加速器之间的数据交换、处理器对池化内存的访问，都依赖总线提供稳定的可达路径、带宽和时延。即使计算芯片本身运行正常，共享链路降速也可能拉长一组加速器的同步等待时间，使整个并行任务变慢。要解释计算系统的运行状态，运维系统就需要掌握资源通过哪些路径协作、这些路径是否仍能提供预期性能。
 
-这一变化在 PCIe Fabric 管理中已有体现。《吉瓦（GW）级开放智算中心框架技术报告》将 PCIe 交换芯片和拓扑纳入节点级管理范围，提出监测链路宽度与速率、采集端口流量和错误记录、管理交换芯片固件，并在链路异常或端点复位后重新发现拓扑。由此，BMC 能够将某个端口的异常关联到具体交换芯片、链路和下游计算资源，为判断受影响范围提供硬件依据。[《吉瓦（GW）级开放智算中心框架技术报告》，第4.4.1节，第79—80页](https://www.octc.net/uploadfile/2026/0710/20260710041316257.pdf#page=79)
+字节跳动与北京大学在万卡训练系统 MegaScale 中部署了节点内带宽测试。系统逐一测量 RDMA 网卡到不同 GPU 和内存节点的回环带宽，通过端点组合之间的差异，筛查特定路径的带宽退化和 PCIe 配置异常。对超节点的带外管理而言，这类测试给出了需要核查的路径。BMC 若能沿同一路径取得交换端口的实际链路宽度、速率和错误记录，运维人员就能把端到端性能异常进一步缩小到具体链路。[字节跳动与北京大学《MegaScale》，第 4.3 节](https://www.usenix.org/system/files/nsdi24-jiang-ziheng.pdf)
+
+《吉瓦（GW）级开放智算中心框架技术报告》将 PCIe 交换芯片和拓扑纳入节点级管理范围，提出监测链路宽度与速率、采集端口流量和错误记录、管理交换芯片固件，并在链路异常或端点复位后重新发现拓扑。由此，BMC 能够将某个端口的异常关联到具体交换芯片、链路和下游计算资源，为判断受影响范围提供硬件依据。[《吉瓦（GW）级开放智算中心框架技术报告》，第4.4.1节，第79—80页](https://www.octc.net/uploadfile/2026/0710/20260710041316257.pdf#page=79)
 
 随着 Scale-up 互联域继续扩大，BMC 的带外管理能力也将从端点识别和链路状态读取，扩展到总线拓扑发现、路径退化诊断，以及交换芯片、信号重定时器等互联器件的健康监测和固件维护。Fabric 管理器掌握域内的逻辑连接和路径变化，BMC 掌握本地总线器件的物理状态与错误现场。双方关联这两类信息后，网管便可沿受影响的计算路径定位异常器件，也可从一个器件的退化判断哪些计算资源可能受到牵连。
 
@@ -160,27 +164,16 @@ BMC 南向管理标准化将从约定设备通信协议，进一步延伸到统�
 
 南向链路归一的方向，是让多种管理功能共用卡与主板之间的物理连接。2026 OCP Global Summit 公布的 DC-SCM 3.0 设计进展提出，在管理插卡与主板之间采用 USB 桥接，由主板或外设端按需提供 I²C、I3C 等本地总线，从而减少穿过板间连接器的低速信号和引脚占用。在协议层，开放启动与管理框架（OBMF）的接口聚合协议（ICP）将不同速率、不同用途的管理接口映射为逻辑通道，使低速控制与较高带宽的数据传输能够复用同一条链路。大会已展示通过 USB 承载 OBMF-ICP 的实时遥测与节点管理功能。对于要求确定时延和持续可用的关键信号，DC-SCM 3.0 仍在评估 USB 与专用通路并存的方案。[DC-SCM 3.0 大会报告](https://drive.google.com/file/d/1tewOPjQqxkyc5DXSJCYAF0g5JsOuk_r8/view) · [OBMF-ICP over USB 规范](https://www.opencompute.org/documents/obmf-icp-over-usb-1-0-pdf) · [大会演示说明](https://www.opencompute.org/events/ocp-summit/2026-ocp-global-summit/innovation-village/)
 
-## 参考目录
+## 主要参考资料
 
-1. [百度天池超节点推理实践](https://cloud.baidu.com/news/news_3fbe0fd2-02d7-4a8d-ab71-c101039c3d11)
-2. [Serving Large Language Models on Huawei CloudMatrix384](https://arxiv.org/abs/2506.12708)
-3. [Atlas 950 超节点真机展示](https://www.huawei.com/cn/news/2026/7/atlas-950-superpod)
-4. [华为 Atlas 960E 发布说明](https://www.huawei.com/en/news/2026/9/hc-ascend960-supernode)
-5. [华为全联接大会现场报道](https://jdc.huawei.com/jdc/refactor/viewthread?tid=1186682)
-6. [OCTC《吉瓦（GW）级开放智算中心框架技术报告》（OCTC AB03—2026）](https://www.octc.net/uploadfile/2026/0710/20260710041316257.pdf)
-7. [苏州市发展和改革委员会：汾湖智算中心项目进展](https://fg.suzhou.gov.cn/szfgw/csjyth/202512/a0cdf4558cad453ab8b93e5d8589bac7.shtml)
-8. [DeepSeek V3/R1 在线推理系统统计](https://github.com/deepseek-ai/open-infra-index/blob/main/202502OpenSourceWeek/day_6_one_more_thing_deepseekV3R1_inference_system_overview.md)
-9. [HotSpot 芯片动态热模型研究](https://www.sciencedirect.com/science/article/pii/S0026269203002064)
-10. [Heterogeneity at Hyperscale: Characterization and Scheduling of Large Production AI Clusters at Alibaba（OSDI 2026）](https://www.usenix.org/conference/osdi26/presentation/li-suyi)
-11. [百度百舸故障自愈](https://cloud.baidu.com/doc/AIHC/s/Nm2r2bc6a)
-12. [百度百舸智能助手](https://cloud.baidu.com/doc/AIHC/s/Um36pz9l2)
-13. [Holmes: Localizing Irregularities in LLM Training with Mega-scale GPU Clusters（NSDI 2025）](https://www.usenix.org/system/files/nsdi25-yao.pdf)
-14. [2026 开放计算技术大会磐久服务器 BMC 实践报道](https://www.pingwest.com/a/315497)
-15. [Qwen3 模型评测](https://qwenlm.github.io/blog/qwen3/)
-16. [Android 应用沙箱](https://source.android.com/docs/security/app-sandbox)
-17. [Android Mainline](https://source.android.com/docs/core/ota/modular-system)
-18. [固件联盟《服务器管理南向接口技术要求》征求意见公告](https://www.firmware.org.cn/detail-dynamic.html?id=113&sort=1)
-19. [openUBMC 南向部件适配案例](https://www.openubmc.cn/zh/usercase/building-sourthbound-hardware-compatible-ecosystem)
-20. [2026 OCP Global Summit｜DC-SCM 3.0 Specification Update](https://drive.google.com/file/d/1tewOPjQqxkyc5DXSJCYAF0g5JsOuk_r8/view)
-21. [OCP｜OBMF-ICP over USB 规范](https://www.opencompute.org/documents/obmf-icp-over-usb-1-0-pdf)
-22. [2026 OCP Global Summit｜Innovation Village 技术演示](https://www.opencompute.org/events/ocp-summit/2026-ocp-global-summit/innovation-village/)
+1. [华为 Atlas 960E 发布说明](https://www.huawei.com/en/news/2026/9/hc-ascend960-supernode)
+2. [OCTC《吉瓦（GW）级开放智算中心框架技术报告》（OCTC AB03—2026）](https://www.octc.net/uploadfile/2026/0710/20260710041316257.pdf)
+3. [苏州市发展和改革委员会：汾湖智算中心项目进展](https://fg.suzhou.gov.cn/szfgw/csjyth/202512/a0cdf4558cad453ab8b93e5d8589bac7.shtml)
+4. [DeepSeek V3/R1 在线推理系统统计](https://github.com/deepseek-ai/open-infra-index/blob/main/202502OpenSourceWeek/day_6_one_more_thing_deepseekV3R1_inference_system_overview.md)
+5. [Heterogeneity at Hyperscale: Characterization and Scheduling of Large Production AI Clusters at Alibaba（OSDI 2026）](https://www.usenix.org/conference/osdi26/presentation/li-suyi)
+6. [Holmes: Localizing Irregularities in LLM Training with Mega-scale GPU Clusters（NSDI 2025）](https://www.usenix.org/system/files/nsdi25-yao.pdf)
+7. [腾讯 2023 年环境、社会及管治报告：数据中心能效优化](https://static.www.tencent.com/uploads/2024/05/29/64c2c411b5694a79bbd8ef4db73d6e57.pdf#page=21)
+8. [字节跳动与北京大学《MegaScale》，第 4.3 节](https://www.usenix.org/system/files/nsdi24-jiang-ziheng.pdf)
+9. [固件联盟《服务器管理南向接口技术要求》征求意见公告](https://www.firmware.org.cn/detail-dynamic.html?id=113&sort=1)
+10. [2026 OCP Global Summit｜DC-SCM 3.0 Specification Update](https://drive.google.com/file/d/1tewOPjQqxkyc5DXSJCYAF0g5JsOuk_r8/view)
+11. [OCP｜OBMF-ICP over USB 规范](https://www.opencompute.org/documents/obmf-icp-over-usb-1-0-pdf)
